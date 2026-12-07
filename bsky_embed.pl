@@ -113,7 +113,10 @@ sub format_datetime {
     $dt_str .= 'T00:00:00Z' if $dt_str =~ /^\d{4}-\d{2}-\d{2}\z/;
 
     my $dt = eval { Time::Piece->strptime($dt_str, '%Y-%m-%dT%H:%M:%SZ') };
-    return $dt ? $dt->strftime('%Y-%m-%d %H:%M:%S UTC') : $created_at;
+    return $created_at unless defined $dt;
+
+    my $jst = $dt + 9 * 60 * 60;
+    return $jst->strftime('%Y-%m-%d %H:%M:%S JST');
 }
 
 sub build_embed_html {
@@ -170,7 +173,11 @@ sub main {
 
     my $feed = fetch_feed($handle);
 
-    my @matched = grep { is_in_range($_, $since_epoch, $until_epoch) } @$feed;
+    my @matched = sort {
+        my $ea = eval { parse_epoch($a->{post}{record}{createdAt} // '') } // 0;
+        my $eb = eval { parse_epoch($b->{post}{record}{createdAt} // '') } // 0;
+        $ea <=> $eb;
+    } grep { is_in_range($_, $since_epoch, $until_epoch) } @$feed;
 
     if (!@matched) {
         warn "No posts found in the specified period.\n";
