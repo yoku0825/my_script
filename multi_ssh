@@ -28,7 +28,7 @@ ssh_exe="ssh"
 [ -z "$SSH_LOGIN_USER" ] || ssh_exe="$ssh_exe -l $SSH_LOGIN_USER"
 
 ### tmuxのセッションを作成
-tmux new-session -d -n $window -s $session
+tmux -u new-session -d -n $window -s $session
  
 ### 各ホストにsshログイン
 # 最初の1台はsshするだけ
